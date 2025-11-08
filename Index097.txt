@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chase Bank Demo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f0f2f5; }
+
+  /* Login Page */
+  #loginPage { display:flex; justify-content:center; align-items:center; height:100vh; background:#0d1a2c; color:white; }
+  #loginForm { background:#1a2b4c; padding:40px; border-radius:10px; width:320px; text-align:center; box-shadow:0 0 20px rgba(0,0,0,0.5);}
+  #loginForm h2 { margin-bottom:30px; color:#00a1e0; }
+  #loginForm input { width:100%; padding:10px; margin:10px 0; border-radius:5px; border:none; }
+  #loginForm button { width:100%; padding:10px; border-radius:5px; border:none; background:#00a1e0; color:white; font-weight:bold; cursor:pointer;}
+  #loginForm button:hover { background:#0086c0; }
+
+  /* Dashboard Layout */
+  #dashboardPage { display:none; min-height:100vh; display:flex; flex-direction:row; background:#f0f2f5; }
+  .sidebar { width:220px; background:#0d1a2c; color:white; display:flex; flex-direction:column; padding-top:20px; }
+  .sidebar h3 { text-align:center; color:#00a1e0; margin-bottom:30px; }
+  .sidebar a { color:white; padding:15px 20px; text-decoration:none; display:block; transition:0.3s; }
+  .sidebar a:hover { background:#1a2b4c; cursor:pointer; }
+  .main { flex:1; padding:20px; }
+  header { font-size:1.5em; font-weight:bold; margin-bottom:20px; color:#0d1a2c; }
+
+  /* Account Tabs */
+  .account-tabs { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+  .account-tabs button { flex:1; padding:10px; border:none; border-radius:5px; background:#00a1e0; color:white; cursor:pointer; transition:0.3s; font-weight:bold;}
+  .account-tabs button:hover, .account-tabs .active { background:#0086c0; }
+
+  /* Account Card */
+  .account-card { background:#1a1a1a; color:#f0f0f0; padding:20px; border-radius:10px; margin-bottom:20px; }
+  .account-card h4 { margin:0 0 10px 0; color:#00a1e0; }
+
+  /* Actions */
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+  .actions input, .actions button { padding:10px; border-radius:5px; border:none; }
+  .actions input { flex:1; }
+  .actions button { background:#00a1e0; color:white; cursor:pointer; }
+  .actions button:hover { background:#0086c0; }
+
+  /* Panels */
+  .dashboard-panels { display:flex; gap:20px; flex-wrap:wrap; }
+  .panel { background:#1a1a1a; color:#f0f0f0; padding:20px; border-radius:10px; flex:1 1 400px; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  table, th, td { border:1px solid #333; }
+  th, td { padding:10px; text-align:center; }
+  canvas { margin-top:20px; }
+
+  /* Quick Pay */
+  .quick-pay { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+  .quick-pay button { flex:1; background:#00a1e0; color:white; padding:10px; border:none; border-radius:5px; cursor:pointer; transition:0.3s; }
+  .quick-pay button:hover { background:#0086c0; }
+
+  /* Responsive */
+  @media(max-width:768px){
+    #dashboardPage{ flex-direction:column; }
+    .sidebar{ width:100%; flex-direction:row; overflow-x:auto; }
+    .sidebar a{ flex:1; text-align:center; }
+    .dashboard-panels{ flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div id="loginPage">
+  <form id="loginForm" onsubmit="login(event)">
+    <h2>Chase Bank</h2>
+    <input type="text" id="username" placeholder="Username" required>
+    <input type="password" id="password" placeholder="Password" required>
+    <button type="submit">Login</button>
+  </form>
+</div>
+
+<!-- Dashboard -->
+<div id="dashboardPage">
+  <div class="sidebar">
+    <h3>Chase Bank</h3>
+    <a onclick="showPanel('overview')">Overview</a>
+    <a onclick="showPanel('transactions')">Transactions</a>
+    <a onclick="showPanel('charts')">Charts</a>
+  </div>
+
+  <div class="main">
+    <header>Demo Account</header>
+
+    <!-- Account Tabs -->
+    <div class="account-tabs">
+      <button class="active" onclick="selectAccount('checking', this)">Checking</button>
+      <button onclick="selectAccount('savings', this)">Savings</button>
+      <button onclick="selectAccount('credit', this)">Credit</button>
+    </div>
+
+    <!-- Account Card -->
+    <div class="account-card">
+      <h4 id="accountName">Checking</h4>
+      <p>Balance: $<span id="accountBalance">40000</span></p>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      <input type="number" id="amount" placeholder="Amount">
+      <button onclick="deposit()">Deposit</button>
+      <button onclick="withdraw()">Withdraw</button>
+    </div>
+
+    <div class="actions">
+      <input type="text" id="payee" placeholder="Payee">
+      <input type="number" id="payAmount" placeholder="Amount">
+      <button onclick="pay()">Pay</button>
+    </div>
+
+    <div class="quick-pay">
+      <button onclick="quickPay(50)">Pay $50</button>
+      <button onclick="quickPay(100)">Pay $100</button>
+      <button onclick="quickPay(500)">Pay $500</button>
+    </div>
+
+    <!-- Panels -->
+    <div class="dashboard-panels">
+      <div class="panel" id="panel-transactions">
+        <h3>Recent Transactions</h3>
+        <table id="transactions">
+          <tr><th>Date</th><th>Type</th><th>Account</th><th>Amount</th><th>Balance</th></tr>
+        </table>
+      </div>
+
+      <div class="panel" id="panel-charts">
+        <h3>Balance Chart</h3>
+        <canvas id="balanceChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Login
+  function login(e){ e.preventDefault(); document.getElementById('loginPage').style.display='none'; document.getElementById('dashboardPage').style.display='flex'; }
+
+  // Accounts
+  let accounts = { checking:40000, savings:25000, credit:5000 };
+  let selectedAccount='checking';
+  let transactions=[];
+
+  function selectAccount(account, btn){
+    selectedAccount=account;
+    document.getElementById('accountName').innerText=account.charAt(0).toUpperCase()+account.slice(1);
+    document.getElementById('accountBalance').innerText=accounts[account].toFixed(2);
+    document.querySelectorAll('.account-tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function updateBalance(){ document.getElementById('accountBalance').innerText=accounts[selectedAccount].toFixed(2); renderChart(); }
+  function addTransaction(type, account, amount){ transactions.unshift({date:new Date().toLocaleString(), type, account, amount, balance:accounts[account]}); renderTransactions(); }
+  function renderTransactions(){ const table=document.getElementById('transactions'); table.innerHTML=`<tr><th>Date</th><th>Type</th><th>Account</th><th>Amount</th><th>Balance</th></tr>`; transactions.slice(0,10).forEach(t=>{ const row=table.insertRow(); row.insertCell(0).innerText=t.date; row.insertCell(1).innerText=t.type; row.insertCell(2).innerText=t.account.charAt(0).toUpperCase()+t.account.slice(1); row.insertCell(3).innerText=`$${t.amount.toFixed(2)}`; row.insertCell(4).innerText=`$${t.balance.toFixed(2)}`; }); }
+
+  function deposit(){ let amt=parseFloat(document.getElementById('amount').value); if(amt>0){ accounts[selectedAccount]+=amt; addTransaction('Deposit', selectedAccount, amt); updateBalance();} else{alert('Enter a valid amount!');} }
+  function withdraw(){ let amt=parseFloat(document.getElementById('amount').value); if(amt>0 && amt<=accounts[selectedAccount]){ accounts[selectedAccount]-=amt; addTransaction('Withdrawal', selectedAccount, amt); updateBalance();}else{alert('Invalid amount or insufficient funds!');} }
+  function pay(){ let payee=document.getElementById('payee').value; let amt=parseFloat(document.getElementById('payAmount').value); if(payee && amt>0 && amt<=accounts[selectedAccount]){ accounts[selectedAccount]-=amt; addTransaction(`Pay to ${payee}`, selectedAccount, amt); updateBalance();} else{alert('Invalid payee or insufficient funds!');} }
+  function quickPay(amount){ if(amount<=accounts[selectedAccount]){ accounts[selectedAccount]-=amount; addTransaction('Quick Pay', selectedAccount, amount); updateBalance();} else{alert('Insufficient funds');} }
+
+  // Chart.js
+  const ctx=document.getElementById('balanceChart').getContext('2d');
+  let balanceChart=new Chart(ctx,{type:'line',data:{labels:[],datasets:[{label:'Balance',data:[],borderColor:'#00a1e0',backgroundColor:'rgba(0,161,224,0.2)',fill:true}]},options:{responsive:true,scales:{x:{title:{display:true,text:'Transaction'}},y:{title:{display:true,text:'Balance ($)'}}}}});
+  function renderChart(){ balanceChart.data.labels=transactions.map((t,i)=>`#${i+1}`); balanceChart.data.datasets[0].data=transactions.map(t=>t.balance); balanceChart.update(); }
+
+  function showPanel(panel){ document.getElementById('panel-transactions').style.display=(panel==='transactions'||panel==='overview')?'block':'none'; document.getElementById('panel-charts').style.display=(panel==='charts')?'block':'none'; }
+
+  // Init
+  showPanel('overview'); updateBalance();
+</script>
+
+</body>
+</html>
